@@ -3,7 +3,7 @@ config:
   homeslice:backup_tidal:
     git_author_email: github@mikepartelow.com
     git_author_name: Mike Partelow
-    image: ghcr.io/mikepartelow/homeslice/backup-tidal:main.20260903-053021.e739b2e@sha256:ab57b4425deecc0f4921f716a264cfe34248b64cb4c25177d74bc601786504f5
+    image: ghcr.io/mikepartelow/homeslice/backup-tidal:codex-persist-tidal-credentials.20260906-183026.a44ded7@sha256:0ceb592873e49db78856896e49811b43d3f77a5047101607f0583d681bb840bf
     schedule: 0 1 * * *
   homeslice:backup_todoist:
     git_author_email: github@mikepartelow.com
