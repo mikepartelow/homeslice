@@ -73,9 +73,15 @@ def seed_creds(seed_path: str, path_to_creds: str) -> bool:
 
     creds_path = Path(path_to_creds)
     marker_path = creds_path.with_name(f".{creds_path.name}.seed-sha256")
-    marker_digest = marker_path.read_text(encoding="utf-8").strip() if marker_path.exists() else ""
+    marker_digest = (
+        marker_path.read_text(encoding="utf-8").strip() if marker_path.exists() else ""
+    )
 
-    if creds_path.exists() and creds_path.stat().st_size > 0 and marker_digest == seed_digest:
+    if (
+        creds_path.exists()
+        and creds_path.stat().st_size > 0
+        and marker_digest == seed_digest
+    ):
         return False
 
     _atomic_write(creds_path, seed_contents)

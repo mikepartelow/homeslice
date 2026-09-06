@@ -1,5 +1,6 @@
 #!/venv/bin/python
 """Fetch a Tidal playlist and write it to a JSON file."""
+
 import os
 from lib import auth
 
