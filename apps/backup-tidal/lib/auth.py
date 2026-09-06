@@ -1,6 +1,7 @@
 """Functions for authenticating to Tidal."""
 
 from pathlib import Path
+import hashlib
 import json
 import os
 import tidalapi
@@ -8,6 +9,38 @@ import tidalapi
 
 class TidalAuthError(RuntimeError):
     """Raised when stored Tidal credentials cannot authenticate a session."""
+
+
+def _atomic_write(path: Path, contents: bytes):
+    """Atomically write private file contents."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_name(f".{path.name}.tmp")
+
+    with open(temporary_path, "wb") as output_f:
+        output_f.write(contents)
+        output_f.flush()
+        os.fsync(output_f.fileno())
+
+    temporary_path.chmod(0o600)
+    temporary_path.replace(path)
+
+
+def seed_creds(seed_path: str, path_to_creds: str) -> bool:
+    """Copy changed seed credentials into persistent storage."""
+    seed_contents = Path(seed_path).read_bytes()
+    json.loads(seed_contents)
+    seed_digest = hashlib.sha256(seed_contents).hexdigest()
+
+    creds_path = Path(path_to_creds)
+    marker_path = creds_path.with_name(f".{creds_path.name}.seed-sha256")
+    marker_digest = marker_path.read_text(encoding="utf-8").strip() if marker_path.exists() else ""
+
+    if creds_path.exists() and creds_path.stat().st_size > 0 and marker_digest == seed_digest:
+        return False
+
+    _atomic_write(creds_path, seed_contents)
+    _atomic_write(marker_path, f"{seed_digest}\n".encode())
+    return True
 
 
 def store_creds(session: tidalapi.Session, path_to_creds: str):
@@ -19,17 +52,7 @@ def store_creds(session: tidalapi.Session, path_to_creds: str):
         "expiry_time": session.expiry_time,
     }
 
-    creds_path = Path(path_to_creds)
-    creds_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = creds_path.with_name(f".{creds_path.name}.tmp")
-
-    with open(temporary_path, "w", encoding="utf-8") as creds_f:
-        json.dump(creds, creds_f, default=str)
-        creds_f.flush()
-        os.fsync(creds_f.fileno())
-
-    temporary_path.chmod(0o600)
-    temporary_path.replace(creds_path)
+    _atomic_write(Path(path_to_creds), json.dumps(creds, default=str).encode())
 
 
 def load_creds(path_to_creds: str):

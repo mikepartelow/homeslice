@@ -103,10 +103,10 @@ class BackupTidal(pulumi.ComponentResource):
         seed_credentials = kubernetes.core.v1.ContainerArgs(
             name="seed-credentials",
             image=image,
-            command=["/bin/sh", "-c"],
+            command=["/venv/bin/python", "-c"],
             args=[
-                f'test -s "{TIDAL_CREDS_PATH}" || '
-                f'cp "{TIDAL_CREDS_SEED_PATH}" "{TIDAL_CREDS_PATH}"'
+                "from lib.auth import seed_creds; "
+                f'seed_creds("{TIDAL_CREDS_SEED_PATH}", "{TIDAL_CREDS_PATH}")'
             ],
             volume_mounts=volume_mounts,
         )

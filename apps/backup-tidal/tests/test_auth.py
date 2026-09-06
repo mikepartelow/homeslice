@@ -30,6 +30,31 @@ class FakeSession:
 class AuthTest(unittest.TestCase):
     """Validate auth failure handling and refreshed credential persistence."""
 
+    def test_changed_seed_replaces_credentials_without_undoing_refreshes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            seed_path = Path(directory) / "seed.json"
+            creds_path = Path(directory) / "tidal-creds.json"
+            first_seed = {"refresh_token": "first-seed"}
+            second_seed = {"refresh_token": "second-seed"}
+
+            seed_path.write_text(json.dumps(first_seed), encoding="utf-8")
+            self.assertTrue(auth.seed_creds(str(seed_path), str(creds_path)))
+            self.assertEqual(json.loads(creds_path.read_text()), first_seed)
+
+            creds_path.write_text(
+                json.dumps({"refresh_token": "automatically-refreshed"}),
+                encoding="utf-8",
+            )
+            self.assertFalse(auth.seed_creds(str(seed_path), str(creds_path)))
+            self.assertEqual(
+                json.loads(creds_path.read_text()),
+                {"refresh_token": "automatically-refreshed"},
+            )
+
+            seed_path.write_text(json.dumps(second_seed), encoding="utf-8")
+            self.assertTrue(auth.seed_creds(str(seed_path), str(creds_path)))
+            self.assertEqual(json.loads(creds_path.read_text()), second_seed)
+
     def test_login_persists_refreshed_credentials(self):
         with tempfile.TemporaryDirectory() as directory:
             creds_path = Path(directory) / "tidal-creds.json"
