@@ -14,12 +14,6 @@ If a scheduled backup reports that the refresh token has expired, run
 `make login` again and update the deployment secret with the resulting
 `tidal-creds.json` before the next scheduled run.
 
-The Kubernetes deployment seeds a persistent credential file from that Secret.
-Successful scheduled logins atomically save refreshed access and refresh tokens
-to the persistent file, so subsequent CronJob pods use the latest OAuth session.
-When the Secret is intentionally updated after another `make login`, its checksum
-changes and the next job safely reseeds the persistent file.
-
 2. Create config file `./backup-tidal.json`.
 
 ```json

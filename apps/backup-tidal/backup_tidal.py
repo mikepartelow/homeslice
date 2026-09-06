@@ -6,6 +6,8 @@ import json
 import os
 import sys
 
+import tidalapi
+
 from lib import auth, github_backup, playlist
 
 
@@ -34,7 +36,7 @@ def main():
     with open(PATH_TO_CONFIG, "r", encoding="utf-8") as config_f:
         config = json.load(config_f)
 
-    session = auth.PersistentSession()
+    session = tidalapi.Session()
     try:
         auth.login(session, PATH_TO_CREDS)
     except auth.TidalAuthError as exc:

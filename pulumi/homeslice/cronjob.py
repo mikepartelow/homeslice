@@ -10,12 +10,8 @@ def cronjob(
     image: str,
     schedule: str,
     args: Optional[List[str]] = None,
-    backoff_limit: int = 6,
-    concurrency_policy: str = "Allow",
     restart_policy: str = "Never",
     env_from: Optional[List[kubernetes.core.v1.EnvFromSourceArgs]] = None,
-    init_containers: Optional[List[kubernetes.core.v1.ContainerArgs]] = None,
-    pod_security_context: Optional[kubernetes.core.v1.PodSecurityContextArgs] = None,
     volumes: Optional[List[kubernetes.core.v1.VolumeArgs]] = None,
     volume_mounts: Optional[List[kubernetes.core.v1.VolumeMountArgs]] = None,
     metadata: Optional[kubernetes.meta.v1.ObjectMetaArgs] = None,
@@ -33,17 +29,13 @@ def cronjob(
         name,
         metadata=metadata,
         spec=kubernetes.batch.v1.CronJobSpecArgs(
-            concurrency_policy=concurrency_policy,
             schedule=schedule,
             job_template=kubernetes.batch.v1.JobTemplateSpecArgs(
                 spec=kubernetes.batch.v1.JobSpecArgs(
-                    backoff_limit=backoff_limit,
                     ttl_seconds_after_finished=60 * 60 * 24,
                     template=kubernetes.core.v1.PodTemplateSpecArgs(
                         spec=kubernetes.core.v1.PodSpecArgs(
-                            init_containers=init_containers or [],
                             node_selector=node_selector,
-                            security_context=pod_security_context,
                             restart_policy=restart_policy,
                             containers=[
                                 kubernetes.core.v1.ContainerArgs(
