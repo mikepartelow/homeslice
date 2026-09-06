@@ -18,7 +18,7 @@ include ./.make.mk
 dev: copy-libs
 
 test:
-	echo FIXME
+	uv run python -m unittest discover -s tests
 
 # FIXME: share with pulumi
 lint:

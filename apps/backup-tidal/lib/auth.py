@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import json
+import os
 import tidalapi
 
 
@@ -10,7 +11,7 @@ class TidalAuthError(RuntimeError):
 
 
 def store_creds(session: tidalapi.Session, path_to_creds: str):
-    """Store Tidal session credentials to a JSON file."""
+    """Atomically store Tidal session credentials to a JSON file."""
     creds = {
         "token_type": session.token_type,
         "access_token": session.access_token,
@@ -18,8 +19,17 @@ def store_creds(session: tidalapi.Session, path_to_creds: str):
         "expiry_time": session.expiry_time,
     }
 
-    with open(path_to_creds, "w", encoding="utf-8") as creds_f:
+    creds_path = Path(path_to_creds)
+    creds_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = creds_path.with_name(f".{creds_path.name}.tmp")
+
+    with open(temporary_path, "w", encoding="utf-8") as creds_f:
         json.dump(creds, creds_f, default=str)
+        creds_f.flush()
+        os.fsync(creds_f.fileno())
+
+    temporary_path.chmod(0o600)
+    temporary_path.replace(creds_path)
 
 
 def load_creds(path_to_creds: str):
@@ -49,6 +59,7 @@ def login(session: tidalapi.Session, path_to_creds: str):
             raise TidalAuthError(
                 "Tidal credentials are expired; run `make login` and update the deployment secret."
             )
+        store_creds(session, path_to_creds)
     except TidalAuthError:
         raise
     except Exception as exc:
