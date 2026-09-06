@@ -1,14 +1,54 @@
 """Functions for authenticating to Tidal."""
 
 from pathlib import Path
+import datetime
 import hashlib
 import json
 import os
 import tidalapi
+from tidalapi.exceptions import AuthenticationError
 
 
 class TidalAuthError(RuntimeError):
     """Raised when stored Tidal credentials cannot authenticate a session."""
+
+
+class PersistentSession(tidalapi.Session):
+    """Tidal session that retains an optional rotated refresh token."""
+
+    def token_refresh(self, refresh_token: str) -> bool:
+        response = self.request_session.post(
+            self.config.api_oauth2_token,
+            {
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+                "client_id": (
+                    self.config.client_id_pkce
+                    if self.is_pkce
+                    else self.config.client_id
+                ),
+                "client_secret": (
+                    self.config.client_secret_pkce
+                    if self.is_pkce
+                    else self.config.client_secret
+                ),
+            },
+        )
+        payload = response.json()
+        if not response.ok:
+            raise AuthenticationError(
+                "Authentication failed with error "
+                f"'{payload.get('error', response.status_code)}: "
+                f"{payload.get('error_description', 'unknown error')}'"
+            )
+
+        self.access_token = payload["access_token"]
+        self.expiry_time = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
+            seconds=payload["expires_in"]
+        )
+        self.token_type = payload["token_type"]
+        self.refresh_token = payload.get("refresh_token", refresh_token)
+        return True
 
 
 def _atomic_write(path: Path, contents: bytes):

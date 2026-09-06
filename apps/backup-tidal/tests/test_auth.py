@@ -27,6 +27,36 @@ class FakeSession:
         return self.logged_in
 
 
+class FakeResponse:
+    """Successful token-refresh response."""
+
+    ok = True
+    status_code = 200
+
+    def __init__(self, refresh_token=None):
+        self.refresh_token = refresh_token
+
+    def json(self):
+        payload = {
+            "access_token": "new-access",
+            "expires_in": 3600,
+            "token_type": "Bearer",
+        }
+        if self.refresh_token is not None:
+            payload["refresh_token"] = self.refresh_token
+        return payload
+
+
+class FakeRequestSession:
+    """HTTP session double for token refreshes."""
+
+    def __init__(self, response):
+        self.response = response
+
+    def post(self, *_args):
+        return self.response
+
+
 class AuthTest(unittest.TestCase):
     """Validate auth failure handling and refreshed credential persistence."""
 
@@ -94,6 +124,20 @@ class AuthTest(unittest.TestCase):
 
             with self.assertRaisesRegex(auth.TidalAuthError, "expired"):
                 auth.login(FakeSession(logged_in=False), str(creds_path))
+
+    def test_token_refresh_uses_rotated_refresh_token(self):
+        session = auth.PersistentSession()
+        session.request_session = FakeRequestSession(FakeResponse("rotated-refresh"))
+
+        self.assertTrue(session.token_refresh("old-refresh"))
+        self.assertEqual(session.refresh_token, "rotated-refresh")
+
+    def test_token_refresh_keeps_refresh_token_when_response_omits_one(self):
+        session = auth.PersistentSession()
+        session.request_session = FakeRequestSession(FakeResponse())
+
+        self.assertTrue(session.token_refresh("old-refresh"))
+        self.assertEqual(session.refresh_token, "old-refresh")
 
 
 if __name__ == "__main__":
