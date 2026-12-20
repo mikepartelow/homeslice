@@ -1,3 +1,12 @@
-.vscode
-.make.mk
 .DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Credentials and settings for running the jobs by hand
+*creds*.json
+backup-tidal.json
+
+todoist/backup.json
+todoist/todoist
