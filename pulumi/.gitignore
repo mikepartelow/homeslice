@@ -1,7 +1,0 @@
-bump-cache.yaml
-.envrc
-*.pyc
-/.venv
-/.venv.lint
-.vscode
-/homeslice_secrets/*.py
