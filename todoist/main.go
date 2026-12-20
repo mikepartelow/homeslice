@@ -83,7 +83,7 @@ func repoFromEnv() (*backup.Repo, error) {
 		}
 		values[name] = value
 	}
-	auth, err := backup.SSHAuth(values["GITHUB_BACKUP_PRIVATE_KEY_PATH"], values["SSH_KNOWN_HOSTS"])
+	auth, err := backup.SSHAuth(values["GITHUB_BACKUP_GIT_CLONE_URL"], values["GITHUB_BACKUP_PRIVATE_KEY_PATH"], values["SSH_KNOWN_HOSTS"])
 	if err != nil {
 		return nil, err
 	}

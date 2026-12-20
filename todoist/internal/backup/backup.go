@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"strconv"
 	"time"
 
 	"github.com/go-git/go-billy/v5/memfs"
@@ -24,16 +26,29 @@ type Repo struct {
 	Auth        transport.AuthMethod
 }
 
-// SSHAuth returns a login that trusts only the hosts in the known_hosts file.
-func SSHAuth(privateKey, knownHosts string) (transport.AuthMethod, error) {
+// SSHAuth returns a login for url that trusts only the hosts in the
+// known_hosts file.
+func SSHAuth(url, privateKey, knownHosts string) (*ssh.PublicKeys, error) {
+	endpoint, err := transport.NewEndpoint(url)
+	if err != nil {
+		return nil, fmt.Errorf("reading the repository's address: %w", err)
+	}
 	auth, err := ssh.NewPublicKeysFromFile("git", privateKey, "")
 	if err != nil {
 		return nil, fmt.Errorf("reading the SSH key: %w", err)
 	}
-	auth.HostKeyCallback, err = ssh.NewKnownHostsCallback(knownHosts)
+	hosts, err := ssh.NewKnownHostsDb(knownHosts)
 	if err != nil {
 		return nil, fmt.Errorf("reading known hosts: %w", err)
 	}
+	port := endpoint.Port
+	if port <= 0 {
+		port = ssh.DefaultPort
+	}
+	auth.HostKeyCallback = hosts.HostKeyCallback()
+	// A server can have several host keys. Ask for one that's in the file, or
+	// the server may offer another and be rejected.
+	auth.HostKeyAlgorithms = hosts.HostKeyAlgorithms(net.JoinHostPort(endpoint.Host, strconv.Itoa(port)))
 	return auth, nil
 }
 
